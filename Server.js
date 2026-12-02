@@ -1,0 +1,50 @@
+const express = require('express');
+const dotenv = require('dotenv');
+const db = require('./Config/db');
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+////////////////////////////////////FOR MIDDLEWARE////////////////////////////////////
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+
+////////////////////////////////HEALTH CHECK ROUTE////////////////////////////////////
+
+app.get('/api/health', (req,res) => {
+    res.status(200).json({
+        status: 'success',
+        message: 'FinTax API is running successfully'
+    });
+});
+
+//////////////////////////////DATABASE CONNECTION TEST////////////////////////////////////
+
+app.get('/api/db-check', async (req, res) => {
+    try {
+        const [rows] = await db.query('SELECT 1 AS result');
+
+        res.status(200).json({
+            status: 'success',
+            message: 'Database connection is working',
+            result: rows[0].result
+        });
+    } catch (error) {
+        console.error('Database connection failed:', error.message);
+        res.status(500).json({
+            status: 'error',
+            message: 'Database connection failed'
+        });
+    }
+});
+
+
+////////////////////////////////////START SERVER////////////////////////////////////
+
+app.listen(PORT, () => {
+    console.log(`FinTax API is running on http://localhost:${PORT}`);
+});

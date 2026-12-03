@@ -2,6 +2,7 @@ const express = require('express');
 const dotenv = require('dotenv');
 const db = require('./Config/db');
 const authRoutes = require('./Routes/authRoutes');
+const authenticateToken = require('./Middleware/authMiddleware');
 
 dotenv.config();
 
@@ -22,6 +23,18 @@ app.get('/api/health', (req,res) => {
     res.status(200).json({
         status: 'success',
         message: 'FinTax API is running successfully'
+    });
+});
+
+////////////////////////////PROTECTED ROUTE/////////////////////////////////////////////
+
+app.get('/api/v1/protected', authenticateToken, (req, res) => {
+        console.log('Protected route reached');
+        
+    res.status(200).json({
+        status: 'success',
+        message: 'Protected route accessed successfully',
+        user: req.user
     });
 });
 

@@ -1,5 +1,6 @@
 const db = require('../Config/db');
 const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
 
 ///////////////////////////////////////NEW USER REGISTRATION///////////////////////////////////////
 const registerUser = async (req, res) => {
@@ -73,7 +74,84 @@ const registerUser = async (req, res) => {
         });
     }
 };
+////////////////////////////////////////////////USER LOGIN////////////////////////////////////////
+const loginUser = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        if (!email || !password) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Email and password are required'
+            });
+        }
+
+        const [users] = await db.query(
+            'SELECT * FROM users WHERE email = ?',
+            [email.toLowerCase().trim()]
+        );
+        if (users.length === 0) {
+            return res.status(401).json({
+                status: 'error',
+                message: 'Invalid email or password'
+            });
+        }
+        const user = users[0];
+
+        if (!user.is_active) {
+            return res.status(403).json({
+                status: 'error',
+                message: 'User account is inactive'
+            });
+        }
+
+        const passwordMatch = await bcrypt.compare(
+            password,
+            user.password_hash
+        );
+
+        if (!passwordMatch) {
+            return res.status(401).json({
+                status: 'error',
+                message: 'Invalid email or password'
+            });
+        }
+
+        const token = jwt.sign(
+            { 
+                user_id: user.ueser_id,
+                role: user.role
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: process.env.JWT_EXPIRES_IN || '1d'
+            }
+        );
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Login successful',
+            token,
+            user: {
+                user_id: user.user_id,
+                first_name: user.first_name,
+                last_name: user.last_name,
+                email: user.email,
+                role: user.role
+            }
+        });
+
+    }catch (error) {
+            console.error('Login failed:', error.message);
+            return res.status(500).json({
+                status: 'error',
+                message: 'An error occurred during login'
+            });
+    }
+}
+
+        
 
 module.exports = {
-    registerUser
+    registerUser,
+    loginUser
 };

@@ -5,6 +5,7 @@ const authRoutes = require('./Routes/authRoutes');
 const authenticateToken = require('./Middleware/authMiddleware');
 const userRoutes = require('./Routes/userRoutes'); 
 const incomeRoutes = require('./Routes/incomeRoutes');
+const expenseRoutes = require('./Routes/expenseRoutes');
 
 dotenv.config();
 
@@ -19,6 +20,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/v1/auth', authRoutes); 
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/income', incomeRoutes);
+app.use('/api/v1/expense', expenseRoutes);
 
 
 ////////////////////////////////HEALTH CHECK ROUTE////////////////////////////////////

@@ -190,6 +190,7 @@ const updateIncomeCategory = async (req, res) => {
         });
     }
 };
+////////////////////////////////////////////////////////DELETE/////////////////////////////////////////////////////////
 
 const deleteIncomeCategory = async (req, res) => {
     try {
@@ -246,9 +247,310 @@ const deleteIncomeCategory = async (req, res) => {
     }
 };
 
+/////////////////////////////////////////////////////GET INCOME TRANSACTTONS////////////////////////////////////////////////////////
+
+const getIncomeTransactions = async(req, res) => {
+    try {
+        const userId = req.user.user_id;
+
+        const [income] = await db.query(
+            `SELECT
+                income_id,
+                category_id,
+                source_name,
+                amount,
+                currency_code,
+                income_date,
+                description,
+                created_at
+                FROM income
+                WHERE user_id = ?
+                ORDER BY income_date DESC`,
+                [userId]
+        );
+
+        return res.status(200).json({
+            status: 'succes',
+            message: 'Income transactions retrieved successfully.',
+            income
+        });
+
+    }   catch (error) {
+        console.error('Get income transactions error;', error.message);
+
+        return res.status(500).json({
+            status: 'error',
+            message: 'Unable to retrieve income transactions.'
+        });
+    }
+};
+
+///////////////////////////////////////////////////CREATE INCOME TRANSACTIONS//////////////////////////////////////////////////
+
+const createIncomeTransaction = async (req, res) => {
+    try {
+        const userId = req.user.user_id;
+
+        const {
+            category_id,
+            source_name,
+            amount,
+            currency_code,
+            income_date,
+            description
+        }= req.body;
+
+        if (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid category ID.'
+            });
+        }
+
+        if(!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Amount must be greater than zero'
+            });
+        } 
+        if (!income_date || isNaN(Date.parse(income_date))) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'A valid income date is required.'
+            });
+        }
+
+        const [categories] = await db.query(
+            `SELECT category_id
+            FROM income_categories
+            WHERE category_id = ?
+            AND (user_id IS NULL OR user_id = ?)`,
+            [category_id, userId]
+        );
+
+        if (categories.length === 0) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Income category not found.'
+            });
+        }
+
+        const [result] = await db.query(
+           `INSERT INTO income
+            (user_id, category_id, source_name, amount, currency_code, income_date, description)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [
+                userId,
+                category_id,
+                source_name?.trim() || null,
+                amount,
+                currency_code || 'EGP',
+                income_date,
+                description?.trim() || null
+            ]
+        );
+
+        return res.status(201).json({
+            status: 'success',
+            message: 'Income transaction created successfully.',
+            income: {
+                income_id: result.insertId,
+                user_id: userId,
+                category_id: Number(category_id),
+                source_name: source_name?.trim() || null,
+                amount: Number(amount),
+                currency_code: currency_code || 'EGP',
+                income_date,
+                description: description?.trim() || null
+            }
+        });
+
+    } catch (error) {
+        console.error('Create income transaction error:', error.message);
+
+        return res.status(500).json({
+            status: 'error',
+            message: 'Unable to create income transactions.'
+        });
+    }
+};
+//////////////////////////////////////UPDATE///////////////////////////////////////////////////////
+
+const updateIncomeTransaction = async (req, res) => {
+    try {
+        const userId = req.user.user_id;
+        const incomeId = req.params.incomeId;
+
+        if (!Number.isInteger(Number(incomeId)) || Number(incomeId) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid income transaction ID.'
+            });
+        }
+
+        const [transactions] = await db.query(
+            `SELECT income_id
+            FROM income
+            WHERE income_id = ? AND user_id = ?`,
+            [incomeId, userId]
+        );
+
+        if (transactions.length === 0) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Income transaction not found.'
+            });
+        }
+
+        const {
+            category_id,
+            source_name,
+            amount,
+            currency_code,
+            income_date,
+            description
+        } = req.body;
+
+        if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Amount must be greater than zero.'
+            });
+        }
+
+        if (!income_date || isNaN(Date.parse(income_date))) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'A valid income date is required.'
+            });
+        }
+
+        if (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid category ID.'
+            });
+        }
+
+        const [categories] = await db.query(
+            `SELECT category_id
+            FROM income_categories
+            WHERE category_id = ?
+            AND (user_id IS NULL OR user_id = ?)`,
+            [category_id, userId]
+        );
+
+        if (categories.length === 0) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Income category not found.'
+            });
+        }
+
+        const [result] = await db.query(
+            `UPDATE income
+            SET category_id = ?,
+            source_name = ?,
+            amount = ?,
+            currency_code = ?,
+            income_date = ?,
+            description = ?
+            WHERE income_id = ? AND user_id = ?`,
+
+            [
+            category_id,
+            source_name?.trim() || null,
+            amount,
+            currency_code || 'EGP',
+            income_date,
+            description?.trim() || null,
+            incomeId,
+            userId
+            ]
+        );
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Income transaction updated successfully.',
+            income: {
+                income_id: Number(incomeId),
+                user_id: userId,
+                category_id: Number(category_id),
+                source_name: source_name?.trim() || null,
+                amount: Number(amount),
+                currency_code: currency_code || 'EGP',
+                income_date,
+                description: description?.trim() || null
+            }
+        });
+
+    }   catch (error) {
+        console.error('Update income transaction error:', error.message);
+
+        return res.status(500).json({
+            status: 'error',
+            message: 'Unable to update income transaction.'
+        });
+    }
+};
+
+///////////////////////////////////////////////////DELETE///////////////////////////////////////////////////////
+
+const deleteIncomeTransaction = async (req, res) => {
+    try {
+        const userId = req.user.user_id;
+        const incomeId = req.params.incomeId;
+
+        if (!Number.isInteger(Number(incomeId)) || Number(incomeId) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid income transaction ID.'
+            });
+        }
+
+        const [transactions] = await db.query(
+            `SELECT income_id
+            FROM income
+            WHERE income_id = ? AND user_id =?`,
+            [incomeId, userId]
+        );
+
+        if (transactions.length === 0) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Income transaction not found.'
+            });
+        }
+
+        const [result] = await db.query(
+            `DELETE FROM income
+            WHERE income_id = ? AND user_id =?`,
+            [incomeId, userId]
+        );
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Income transaction deleted successfully.'
+        });
+
+    } catch (error) {
+        console.error('Delete income transaction error:', error.message);
+
+        return res.status(500).json({
+            status: 'error',
+            message: 'Unable to delete income transaction.'
+        });
+    }
+};
+
+
 module.exports = {
     getIncomeCategories,
     createIncomeCategory,
     updateIncomeCategory,
-    deleteIncomeCategory
+    deleteIncomeCategory,
+    getIncomeTransactions,
+    createIncomeTransaction,
+    updateIncomeTransaction,
+    deleteIncomeTransaction
 };

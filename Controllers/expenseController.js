@@ -224,9 +224,328 @@ const deleteExpenseCategory = async (req, res) => {
     }
 };
 
+/////////////////////////////////////////////GET EXPENSE TRANSACTIONS///////////////////////////////////////
+
+const getExpenseTransactions = async (req, res) => {
+    try {
+        const userId = req.user.user_id;
+
+        const [expenses] = await db.query(
+            `SELECT 
+            expense_id,
+            category_id,
+            expense_name,
+            amount,
+            currency_code,
+            expense_date,
+            expense_type,
+            description,
+            created_at
+            FROM expenses
+            WHERE user_id = ?
+            ORDER BY expense_date DESC`,
+            [userId]
+        );
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Expense transactions retrieved successfully.',
+            expenses
+        });
+
+    }   catch (error) {
+            console.error('Get expense transactions error:', error.message);
+
+            return res.status(500).json({
+                status: 'error',
+                message: 'Unable to retrieve expense transactions.'
+            });
+    }
+};
+
+//////////////////////////////////////////////CREATE EXPENSE TRABSACTIONS//////////////////////////////////
+
+const createExpenseTransaction = async (req, res) => {
+    try {
+        const userId = req.user.user_id;
+
+        const {
+            category_id,
+            expense_name,
+            amount,
+            currency_code,
+            expense_date,
+            expense_type,
+            description
+        } = req.body;
+
+        if (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid category ID.'
+            });
+        }
+
+        if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Amount must be greater than zero.'
+            });
+        }
+
+        if (!expense_date || isNaN(Date.parse(expense_date))) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'A valid expense date is required.'
+            });
+        }
+
+        if (!['personal', 'business'].includes(expense_type)) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Expense type must be personal or business.'
+            });
+        }
+
+        const [categories] = await db.query(
+            `SELECT category_id
+            FROM expense_categories
+            WHERE category_id = ?
+            AND (user_id IS NULL OR user_id = ?)`,
+            [category_id, userId]
+        );
+
+        if (categories.length === 0) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Expense category not found.'
+            });
+        }
+
+        const [result] = await db.query(
+            `INSERT INTO expenses
+            (user_id, category_id, expense_name, amount, currency_code,
+            expense_date, expense_type, description)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                userId,
+                category_id,
+                expense_name?.trim() || null,
+                amount,
+                currency_code || 'EGP',
+                expense_date,
+                expense_type,
+                description?.trim() || null
+            ]
+        );
+
+        return res.status(201).json({
+            status: 'success',
+            message: 'Expense transaction created successfully.',
+            expense: {
+                expense_id: result.insertId,
+                user_id: userId,
+                category_id: Number(category_id),
+                expense_name: expense_name?.trim() || null,
+                amount: Number(amount),
+                currency_code: currency_code || 'EGP',
+                expense_date,
+                expense_type,
+                description: description?.trim() || null
+            }
+        });
+
+    } catch (error) {
+        console.error('Create expense transaction error:', error.message);
+
+        return res.status(500).json({
+            status: 'error',
+            message: 'Unable to create expense transaction.'
+        });
+    }
+};
+
+///////////////////////////////////////////////UPDATE EXPENSE TRANSACTIONS////////////////////////////////
+
+const updateExpenseTransaction = async (req, res) => {
+    try {
+        const userId = req.user.user_id;
+        const expenseId = req.params.expenseId;
+
+        if (!Number.isInteger(Number(expenseId)) || Number(expenseId) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid expense transaction ID.'
+            });
+        }
+         const [expenses] = await db.query(
+            `SELECT expense_id
+            FROM expenses
+            WHERE expense_id = ? AND user_id = ?`,
+            [expenseId, userId]
+        );
+
+        if (expenses.length === 0) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Expense transaction not found.'
+            });
+        }
+
+        const {
+            category_id,
+            expense_name,
+            amount,
+            currency_code,
+            expense_date,
+            expense_type,
+            description
+        } = req.body;
+
+        if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Amount must be greater than zero.'
+            });
+        }
+         if (!expense_date || isNaN(Date.parse(expense_date))) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'A valid expense date is required.'
+            });
+        }
+           if (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid category ID.'
+            });
+        }
+           if (!['personal', 'business'].includes(expense_type)) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Expense type must be personal or business.'
+            });
+        }
+          const [categories] = await db.query(
+            `SELECT category_id
+            FROM expense_categories
+            WHERE category_id = ?
+            AND (user_id IS NULL OR user_id = ?)`,
+            [category_id, userId]
+        );
+
+        if (categories.length === 0) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Expense category not found.'
+            });
+        }
+           await db.query(
+            `UPDATE expenses
+            SET category_id = ?,
+            expense_name = ?,
+            amount = ?,
+            currency_code = ?,
+            expense_date = ?,
+            expense_type = ?,
+            description = ?
+            WHERE expense_id = ? AND user_id = ?`,
+            [
+                category_id,
+                expense_name?.trim() || null,
+                amount,
+                currency_code || 'EGP',
+                expense_date,
+                expense_type,
+                description?.trim() || null,
+                expenseId,
+                userId
+            ]
+        );
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Expense transaction updated successfully.',
+            expense: {
+                expense_id: Number(expenseId),
+                user_id: userId,
+                category_id: Number(category_id),
+                expense_name: expense_name?.trim() || null,
+                amount: Number(amount),
+                currency_code: currency_code || 'EGP',
+                expense_date,
+                expense_type,
+                description: description?.trim() || null
+            }
+        });
+
+    } catch (error) {
+        console.error('Update expense transaction error:', error.message);
+
+        return res.status(500).json({
+            status: 'error',
+            message: 'Unable to update expense transaction.'
+        });
+    }
+};
+/////////////////////////////////////////////DELETE EXPENSE TRANSACTION////////////////////////////////////
+
+const deleteExpenseTransaction = async (req, res) => {
+    try {
+        const userId = req.user.user_id;
+        const expenseId = req.params.expenseId;
+
+        if (!Number.isInteger(Number(expenseId)) || Number(expenseId) <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid expense transaction ID.'
+            });
+        }
+
+         const [expenses] = await db.query(
+            `SELECT expense_id
+             FROM expenses
+             WHERE expense_id = ? AND user_id = ?`,
+            [expenseId, userId]
+        );
+
+        if (expenses.length === 0) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Expense transaction not found.'
+            });
+        }
+        await db.query(
+            `DELETE FROM expenses
+             WHERE expense_id = ? AND user_id = ?`,
+            [expenseId, userId]
+        );
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Expense transaction deleted successfully.'
+        });
+
+    } catch (error) {
+        console.error('Delete expense transaction error:', error.message);
+
+        return res.status(500).json({
+            status: 'error',
+            message: 'Unable to delete expense transaction.'
+        });
+    }
+};
+
+
+
+
 module.exports = {
     getExpenseCategories,
     createExpenseCategory,
     updateExpenseCategory,
-    deleteExpenseCategory
+    deleteExpenseCategory,
+    getExpenseTransactions,
+    createExpenseTransaction,
+    updateExpenseTransaction,
+    deleteExpenseTransaction
 };

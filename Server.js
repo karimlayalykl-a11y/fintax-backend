@@ -1,3 +1,5 @@
+/////////////////////////////////////////////////IMPORTS////////////////////////////////////
+
 const express = require('express');
 const dotenv = require('dotenv');
 const db = require('./Config/db');
@@ -6,6 +8,7 @@ const authenticateToken = require('./Middleware/authMiddleware');
 const userRoutes = require('./Routes/userRoutes'); 
 const incomeRoutes = require('./Routes/incomeRoutes');
 const expenseRoutes = require('./Routes/expenseRoutes');
+const recurringIncomeRoutes = require('./Routes/recurringIncomeRoutes');
 
 dotenv.config();
 
@@ -21,6 +24,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/income', incomeRoutes);
 app.use('/api/v1/expense', expenseRoutes);
+app.use('/api/v1/recurring-income', recurringIncomeRoutes);
 
 
 ////////////////////////////////HEALTH CHECK ROUTE////////////////////////////////////

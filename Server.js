@@ -11,6 +11,7 @@ const expenseRoutes = require('./Routes/expenseRoutes');
 const recurringIncomeRoutes = require('./Routes/recurringIncomeRoutes');
 const recurringExpenseRoutes = require('./Routes/recurringExpenseRoutes');
 const dashboardRoutes = require('./Routes/dashboardRoutes');
+const taxRoutes = require('./Routes/taxRoutes');
 
 dotenv.config();
 
@@ -29,7 +30,7 @@ app.use('/api/v1/expense', expenseRoutes);
 app.use('/api/v1/recurring-income', recurringIncomeRoutes);
 app.use('/api/v1/recurring-expenses', recurringExpenseRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
-
+app.use('/api/v1/tax', authenticateToken, taxRoutes);
 
 ////////////////////////////////HEALTH CHECK ROUTE////////////////////////////////////
 

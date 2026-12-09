@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS income_categories (
     category_id INT AUTO_INCREMENT PRIMARY KEY,
     category_name VARCHAR(100) NOT NULL,
     description VARCHAR(255),
+    income_type ENUM ('employment', 'freelance', 'other')
+        NOT NULL DEFAULT 'other',
     user_id INT,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -109,6 +111,7 @@ CREATE TABLE IF NOT EXISTS expenses (
     currency_code CHAR(3) NOT NULL DEFAULT 'EGP',
     expense_date DATE NOT NULL,
     expense_type ENUM('personal', 'business') NOT NULL,
+    is_tax_deductible BOOLEAN NOT NULL DEFAULT FALSE,
     description TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -250,6 +253,8 @@ CREATE TABLE IF NOT EXISTS tax_calculations (
     calculation_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     tax_year_id INT NOT NULL,
+    income_type ENUM('employment', 'freelance', 'combined')
+        NOT NULL DEFAULT 'employment',
     calculation_date DATETIME DEFAULT CURRENT_TIMESTAMP,
     total_income DECIMAL(15,2) NOT NULL,
     total_deductions DECIMAL(15,2) NOT NULL DEFAULT 0.00,

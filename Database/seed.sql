@@ -23,32 +23,40 @@ ON DUPLICATE KEY UPDATE
 
 
 INSERT INTO income_categories
-(category_name, description, user_id)
-SELECT category_name, description, NULL
+(category_name, description, income_type, user_id)
+SELECT category_name, description, income_type, NULL
 FROM (
     SELECT 'Salary' AS category_name,
-           'Regular income received from employment.' AS description
+           'Regular income received from employment.' AS description,
+           'employment' AS income_type
     UNION ALL
     SELECT 'Freelance',
-           'Income earned from freelance and contract work.'
+           'Income earned from freelance and contract work.',
+           'freelance'
     UNION ALL
     SELECT 'Business Income',
-           'Income generated from business activities.'
+           'Income generated from business activities.',
+           'freelance'
     UNION ALL
     SELECT 'Investment Returns',
-           'Income received from dividends and investments.'
+           'Income received from dividends and investments.',
+           'other'  
     UNION ALL
     SELECT 'Rental Income',
-           'Income generated from renting property.'
+           'Income generated from renting property.',
+           'other'
     UNION ALL
     SELECT 'Bonuses',
-           'Bonuses and additional employment incentives.'
+           'Bonuses and additional employment incentives.',
+           'employment'
     UNION ALL
     SELECT 'Commission',
-           'Income earned through sales commissions.'
+           'Income earned through sales commissions.',
+           'employment'
     UNION ALL
     SELECT 'Other Income',
-           'Income that does not fit into other categories.'
+           'Income that does not fit into other categories.',
+           'other'
 ) AS default_categories
 WHERE NOT EXISTS (
     SELECT 1

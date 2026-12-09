@@ -239,6 +239,7 @@ const getExpenseTransactions = async (req, res) => {
             currency_code,
             expense_date,
             expense_type,
+            is_tax_deductible,
             description,
             created_at
             FROM expenses
@@ -276,6 +277,7 @@ const createExpenseTransaction = async (req, res) => {
             currency_code,
             expense_date,
             expense_type,
+            is_tax_deductible = false,
             description
         } = req.body;
 
@@ -307,6 +309,20 @@ const createExpenseTransaction = async (req, res) => {
             });
         }
 
+        if (typeof is_tax_deductible !== 'boolean') {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Tax deductibility must be true or flase.'
+            });
+        }
+
+        if (expense_type === 'personal' && is_tax_deductible) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Personal expenses cannot be marked as tax deductiblke'
+            });
+        }
+
         const [categories] = await db.query(
             `SELECT category_id
             FROM expense_categories
@@ -325,8 +341,8 @@ const createExpenseTransaction = async (req, res) => {
         const [result] = await db.query(
             `INSERT INTO expenses
             (user_id, category_id, expense_name, amount, currency_code,
-            expense_date, expense_type, description)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            expense_date, expense_type, is_tax_deductible, description)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 userId,
                 category_id,
@@ -335,6 +351,7 @@ const createExpenseTransaction = async (req, res) => {
                 currency_code || 'EGP',
                 expense_date,
                 expense_type,
+                is_tax_deductible,
                 description?.trim() || null
             ]
         );
@@ -351,6 +368,7 @@ const createExpenseTransaction = async (req, res) => {
                 currency_code: currency_code || 'EGP',
                 expense_date,
                 expense_type,
+                is_tax_deductible,
                 description: description?.trim() || null
             }
         });
@@ -399,6 +417,7 @@ const updateExpenseTransaction = async (req, res) => {
             currency_code,
             expense_date,
             expense_type,
+            is_tax_deductible = false,
             description
         } = req.body;
 
@@ -408,13 +427,13 @@ const updateExpenseTransaction = async (req, res) => {
                 message: 'Amount must be greater than zero.'
             });
         }
-         if (!expense_date || isNaN(Date.parse(expense_date))) {
+        if (!expense_date || isNaN(Date.parse(expense_date))) {
             return res.status(400).json({
                 status: 'error',
                 message: 'A valid expense date is required.'
             });
         }
-           if (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0) {
+        if (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0) {
             return res.status(400).json({
                 status: 'error',
                 message: 'Invalid category ID.'
@@ -424,6 +443,18 @@ const updateExpenseTransaction = async (req, res) => {
             return res.status(400).json({
                 status: 'error',
                 message: 'Expense type must be personal or business.'
+            });
+        }
+        if (typeof is_tax_deductible !== 'boolean') {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Tax deductibility must be true or false.'
+            });
+        }
+        if (expense_type === 'personal' && is_tax_deductible) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Personal expenses cannot be marked as tax-deductible.'
             });
         }
           const [categories] = await db.query(
@@ -448,6 +479,7 @@ const updateExpenseTransaction = async (req, res) => {
             currency_code = ?,
             expense_date = ?,
             expense_type = ?,
+            is_tax_deductible = ?,
             description = ?
             WHERE expense_id = ? AND user_id = ?`,
             [
@@ -457,6 +489,7 @@ const updateExpenseTransaction = async (req, res) => {
                 currency_code || 'EGP',
                 expense_date,
                 expense_type,
+                is_tax_deductible,
                 description?.trim() || null,
                 expenseId,
                 userId
@@ -475,6 +508,7 @@ const updateExpenseTransaction = async (req, res) => {
                 currency_code: currency_code || 'EGP',
                 expense_date,
                 expense_type,
+                is_tax_deductible,
                 description: description?.trim() || null
             }
         });

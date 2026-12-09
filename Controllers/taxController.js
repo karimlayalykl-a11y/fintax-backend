@@ -1,6 +1,9 @@
-const { calculateIncomeTax } = require('../Services/taxCalculationService'); 
+const { calculateIncomeTax,
+        calculateFreelancerTax
+ } = require('../Services/taxCalculationService'); 
 const db = require('../Config/db');
 
+//////////////////////////////////////////////TAX EMPLOYEE//////////////////////////////
 const calculateTax = async (req, res) => {
     try {
         const { monthlyGrossSalary, monthlySocialInsurance } = req.body;
@@ -41,6 +44,51 @@ const calculateTax = async (req, res) => {
     }
 };
 
+///////////////////////////////////////////////////TAX FREELANCER//////////////////////////
+
+const calculateFreelancerTaxController = async (req, res) => {
+    try {
+        const userId = req.user.user_id;
+
+        const result = await calculateFreelancerTax(userId);
+
+        await db.query(
+            `INSERT INTO tax_calculations
+            (user_id, tax_year_id, income_type, total_income,
+            total_deductions, taxable_income, estimated_tax,
+            currency_code, calculation_details)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                userId,
+                result.taxYearId,
+                'freelance',
+                result.totalIncome,
+                result.totalBusinessExpenses + result.personalAllowance,
+                result.taxableIncome,
+                result.annualTax,
+                'EGP',
+                JSON.stringify(result)
+            ]
+        );
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Freelancer tax calculated successfully.',
+            data: result
+        });
+
+    } catch (error) {
+        console.error('Freelancer tax calculation failed:', error.message);
+
+        return res.status(400).json({
+            status: 'error',
+            message: error.message
+        });
+    }
+};
+
+///////////////////////////////////////////TAX HISTORY/////////////////////////
+
 const getTaxHistory = async (req, res) => {
     try {
         const userId = req.user.user_id;
@@ -49,6 +97,7 @@ const getTaxHistory = async (req, res) => {
             `SELECT
             calculation_id,
             tax_year_id,
+            income_type,
             calculation_date,
             total_income,
             total_deductions,
@@ -82,5 +131,6 @@ const getTaxHistory = async (req, res) => {
 
 module.exports = {
     calculateTax,
+    calculateFreelancerTaxController,
     getTaxHistory
 };

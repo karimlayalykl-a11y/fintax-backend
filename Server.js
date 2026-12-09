@@ -1,5 +1,6 @@
 /////////////////////////////////////////////////IMPORTS////////////////////////////////////
 
+const cookieParser = require('cookie-parser');
 const express = require('express');
 const dotenv = require('dotenv');
 const db = require('./Config/db');
@@ -23,6 +24,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 app.use('/api/v1/auth', authRoutes); 
 app.use('/api/v1/users', userRoutes);

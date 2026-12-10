@@ -88,7 +88,7 @@ const createRecurringIncome = async (req, res) => {
         }
 
         if (
-            !start_date || Number,isNaN(Date.parse(start_date)) ||
+            !start_date || Number.isNaN(Date.parse(start_date)) ||
             !next_expected_date || Number.isNaN(Date.parse(next_expected_date))
         ) {
             return res.status(400).json({

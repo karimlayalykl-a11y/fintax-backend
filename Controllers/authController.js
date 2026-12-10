@@ -31,10 +31,10 @@ const registerUser = async (req, res) => {
         
         const [existingUsers] = await db.query(
             'SELECT * FROM users WHERE email = ?',
-            [email.toLowerCase().trim]
+            [email.toLowerCase().trim()]
         );
 
-        if (existingUsers.lenth > 0) {
+        if (existingUsers.length > 0) {
             return res.status(409).json({
                 status: 'error',
                 message: 'Email is already registered'
@@ -127,10 +127,16 @@ const loginUser = async (req, res) => {
             }
         );
 
+        res.cookie('jwt', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 24 * 60 * 60 * 1000
+        });
+
         return res.status(200).json({
             status: 'success',
             message: 'Login successful',
-            token,
             user: {
                 user_id: user.user_id,
                 first_name: user.first_name,
@@ -149,9 +155,24 @@ const loginUser = async (req, res) => {
     }
 }
 
+///////////////////////////////////////////////////USER LOGOUT//////////////////////////////////////////
+const logoutUser = (req, res) => {
+    res.clearCookie('jwt', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax'
+    });
+
+    return res.status(200).json({
+        status: 'success',
+        message: 'Logout successful.'
+    });
+};
+
         
 
 module.exports = {
     registerUser,
-    loginUser
+    loginUser,
+    logoutUser
 };

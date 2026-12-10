@@ -31,10 +31,10 @@ const registerUser = async (req, res) => {
         
         const [existingUsers] = await db.query(
             'SELECT * FROM users WHERE email = ?',
-            [email.toLowerCase().trim]
+            [email.toLowerCase().trim()]
         );
 
-        if (existingUsers.lenth > 0) {
+        if (existingUsers.length > 0) {
             return res.status(409).json({
                 status: 'error',
                 message: 'Email is already registered'

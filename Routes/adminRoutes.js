@@ -18,12 +18,5 @@ router.post('/expense-categories', adminController.createExpenseCategory);
 router.put('/expense-categories/:categoryId', adminController.updateExpenseCategory);
 router.patch('/expense-categories/:categoryId/status', adminController.updateExpenseCategoryStatus);
 
-router.get('/test', (req, res) => {
-    res.status(200).json({
-        status: 'success',
-        message: 'Admin access granted.',
-        admin: req.user
-    });
-});
 
 module.exports = router;

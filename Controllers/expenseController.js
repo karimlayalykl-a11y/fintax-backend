@@ -38,7 +38,7 @@ const createExpenseCategory = async (req, res) => {
         const { category_name, description } = req.body;
 
         if (!category_name || !category_name.trim()) {
-            return res.status(400)({
+            return res.status(400).json({
                 status: 'error',
                 message: 'Category name is required.'
             });

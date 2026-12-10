@@ -16,7 +16,7 @@ const dashboardRoutes = require('./Routes/dashboardRoutes');
 const taxRoutes = require('./Routes/taxRoutes');
 const reportsRoutes = require('./Routes/reportsRoutes');
 const adminRoutes = require('./Routes/adminRoutes');
-
+const cors = require('cors');
 
 
 const app = express();
@@ -27,6 +27,15 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: '10kb'}));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(cookieParser());
+
+app.use(cors({orgiin: [
+    'http://127.0.0.1:5500',
+    'http://localhost:5500'
+    ],
+    credentials: true
+    }))
+
+////////////////////////////////////API ROUTES///////////////////////////
 
 app.use('/api/v1/auth', authRoutes); 
 app.use('/api/v1/users', userRoutes);

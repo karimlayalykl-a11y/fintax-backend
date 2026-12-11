@@ -28,7 +28,7 @@ app.use(express.json({ limit: '10kb'}));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(cookieParser());
 
-app.use(cors({orgiin: [
+app.use(cors({origin: [
     'http://127.0.0.1:5500',
     'http://localhost:5500'
     ],
